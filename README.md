@@ -194,7 +194,7 @@ The available commands, options and supported workflows depend on the current im
   <img src="https://github.com/BroadbentT/ROGUE-AGENT/blob/main/picture3.png">
 </p>
 
-## ROGUE AGENT CONSOLE DISPLAY AND VIDEO LINK
+## ROGUE AGENT (BETA VERSION) CONSOLE DISPLAY AND VIDEO LINK
 
 [![WinMaster](https://github.com/BroadbentT/ROGUE-AGENT/blob/main/picture2.png)](https://youtu.be/fx6gZ2zYQ68 "RogueAgent")
 
