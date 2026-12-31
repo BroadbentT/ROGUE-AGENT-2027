@@ -67,6 +67,7 @@ if os.geteuid() != 0:
    print("\n[*] Please run this python3 script as root...")
    exit(1)
 else:
+   os.system("xhost +SI:localuser:root")
    proxyChains = 0
    menuName = "Proxy Chains"
 
@@ -241,7 +242,7 @@ coloum_nine_Labels[19] = ".......PR070C0L: R0GU3....."
 coloum_nine_Labels[20] = "..C0N7R0L 15 4N 1LLU510N..."
 coloum_nine_Labels[21] = ".......CL4551F1C4710N: X..."
 coloum_nine_Labels[22] = "7RU57 N0 0N3..............."
-coloum_nine_Labels[23] = ".................RA-2027..."
+coloum_nine_Labels[23] = "................ \033[5mRA 2027\033[0m .."
 
 # -------------------------------------------------------------------------------------
 # AUTHOR  : Terence Broadbent                                                    
@@ -1040,7 +1041,7 @@ def options():
    print('\u2551' + "(07) Set PASS   WORD (17) Set  COMMUNITY (37) SMB Exec (47) Smb ClientServ (57) Pass the  HASH (67) PSExec  HASH (77) SNMP Walker (87) RESERVED    (97 ) MySQL    (237) WordPress  Scan (347) Edit  Kerb5.conf (447) MAN CHISEL64 (606) BloodyADd User (706) Certipy 6 (716) Certipy 16 " + '\u2551')
    print('\u2551' + "(08) Set NTLM   HASH (18) Set FUZZ RIDER (38) WMI Exec (48) Smb Map SHARES (58) GenTicket HASH (68) SmbExec HASH (78) ManPhishCod (88) RedisClient (98 ) WinRm    (238) WP Plugin  Scan (348) ADD AD Usernames (448) AUTOCHISEL64 (607) ReactivateUser (707) Certipy 7 (717) Certipy 17 " + '\u2551')
    print('\u2551' + "(09) Set TICKET NAME (19) Set WORD  LIST (39) NFS List (49) Smb Dump Files (59) PASSWORD2HASH  (69) WmiExec HASH (79) AutoPhisher (89) Remote Sync (99 ) RemDesk  (239) Nuclei  Scanner (349) LFI OS   Checker (449) SSHPort4Ward (608) Patch MSA User (708) Certipy 8 (718) BloodH GUI " + '\u2551')
-   print('\u2551' + "(10) Set DOMAIN NAME (20) Set SERVERTIME (40) NFSMount (50) Smb MountSHARE (60) Enum4Linux     (70) STARTSERVERS (80) RemoteShell (90) Rsync Dumps (100) RDPBrute (240) Run LineCommand (350) HTTP Git  Dumper (450)", end= ' ')
+   print('\u2551' + "(10) Set DOMAIN NAME (20) Set SERVERTIME (40) NFSMount (50) Smb MountSHARE (60) Enum4Linux     (70) STARTSERVICE (80) RESERVED    (90) Rsync Dumps (100) RDPBrute (240) Run LineCommand (350) HTTP Git  Dumper (450)", end= ' ')
    if proxyChains == 1:
       print(colored(menuName.rstrip(" "),colour0, attrs=['blink']), end= ' ')
    else:
@@ -3047,51 +3048,37 @@ while True:
 # -------------------------------------------------------------------------------------
 
    if selection == '70':
-      dispSubMenu(" (01) HTTP Server (02) SMB Server (03) PHP Server (04) RUBY Server (05) SMTPD Server (06) NCAT Server (07) Responder (08) Quit")
+      dispSubMenu("(01) Reverse Shell (02) HTTP Server (03) SMB Server (04) PHP Server (05) RUBY Server (06) SMTP Server (07) NCAT Server (08) Responder (09) RESERVED (0) Quit")
       checkParam = 0
+      HTTP = ""
       subChoice = input("[?] Please select an option: ")
-      if subChoice == "1":
-         HTTP = input("[?] Please select a port value: ")
-         if HTTP.isnumeric():
-            choice = "sudo -E python3 -m http.server --bind " + localIP + " " + HTTP
+      env = os.environ.copy()
+      commands = {
+         "1": ("sudo python3 -E ./70/remoteShell.py {port}", True),
+         "2": ("sudo -E python3 -m http.server --bind {localIP} {port}", True),
+         "3": (f"impacket-smbserver {workDir} ./{workDir} -smb2support", False),
+         "4": ("php -S {localIP}:{port}", True),
+         "5": ("ruby -run -e httpd . -p {port}", True),
+         "6": ("sudo -E python3 /usr/lib/python3.9/smtpd.py -n -c DebuggingServer {localIP}:{port}", True),
+         "7": ("rlwrap nc -nvlp {port}", True),
+         "8": ("sudo responder -I {netWork}", False)}
+      if subChoice in commands:
+         command, needsPort = commands[subChoice]
+         if needsPort:
+            HTTP = input("[?] Please select a port value: ")
+         if not needsPort or HTTP.isnumeric():
+            command = command.format(
+               port=HTTP,
+               localIP=localIP,
+               workDir=workDir,
+               netWork=netWork)
+            subprocess.Popen(["xfce4-terminal", "--disable-server", "--hold", "-e", command],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,close_fds=True)
             checkParam = 1
-      if subChoice == "2":
-         choice = "impacket-smbserver " + workDir + " ./" + workDir + " -smb2support"
-         checkParam = 1
-      if subChoice == "3":
-         HTTP = input("[?] Please select a port value: ")
-         if HTTP.isnumeric():
-            choice = "php -S " + localIP + ":" + HTTP    
-            checkParam = 1
-      if subChoice == "4":
-         HTTP = input("[?] Please select a port value: ")
-         if HTTP.isnumeric():
-            choice = "ruby -run -e httpd . -p " + HTTP
-            checkParam = 1
-      if subChoice == "5":
-         HTTP = input("[?] Please select a port value: ")
-         if HTTP.isnumeric():
-            choice = "sudo -E python3  /usr/lib/python3.9/smtpd.py -n -c DebuggingServer " + localIP + ":" + HTTP
-            checkParam = 1
-      if subChoice == "6":
-         HTTP = input("[?] Please select a port value: ")
-         choice = "rlwrap nc -nvlp " + HTTP
-         checkParam = 1
-      if subChoice == "7":
-         choice = "responder -I " + netWork
-         checkParam = 1
-      if subChoice == "8":
+      if subChoice == "0":
          pass
       if checkParam != 0:
-        if HTTP != "":
-            print(colored("[*] Specified local service started...", colour3))
-            localCOM("xdotool key Ctrl+Shift+T")
-            localCOM("xdotool key Alt+Shift+S; xdotool type 'LOCAL SERVICE'; xdotool key Return")
-            dispBanner("LOCAL SERVICE",0) 
-            localCOM("xdotool type 'clear; cat banner.tmp'; xdotool key Return")
-            localCOM("xdotool type '" + choice + "'; xdotool key Return")
-            localCOM("xdotool key Ctrl+Tab")         
-      prompt()    
+         print(colored("[*] Specified local service started...", colour3))
+      prompt()   
       
 # ------------------------------------------------------------------------------------- 
 # AUTHOR  : Terence Broadbent                                                    
@@ -3506,18 +3493,12 @@ while True:
 # AUTHOR  : Terence Broadbent                                                    
 # CONTRACT: GitHub
 # Version : TREADSTONE                                                             
-# Details : Menu option selected - Start a Reverse Shell
+# Details : Menu option selected - 
 # Modified: N/A
 # -------------------------------------------------------------------------------------
 
-   if selection == '80':
-      portChoice = input("[?] Please select a port number: ")
-      if portChoice.isnumeric():
-         print(colored("[*] Specified local service started...", colour3))
-         env = os.environ.copy()
-         subprocess.Popen(["xfce4-terminal","--disable-server","--hold","-e",f"sudo python3 -E ./80/remoteShell.py {portChoice}"],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,close_fds=True)
-      else:
-         print(colored("[!] Invalid port number.", "red"))
+   if selection =='80':
+      print("\nUNDER DEVELOPMENT.")
       prompt()
       
 # ------------------------------------------------------------------------------------- 
@@ -3717,7 +3698,7 @@ while True:
 # -------------------------------------------------------------------------------------
 
    if selection =='87':
-      print("\nA NEW HYDRA INTERFACE IS BEING DEVELOPED.")
+      print("\nUNDER DEVELOPMENT.")
       prompt()
       
 # ------------------------------------------------------------------------------------- 
