@@ -20,8 +20,6 @@ import sys
 import time
 import json
 import nmap3
-import shlex
-# import getopt
 import base64
 import string
 import random
@@ -35,7 +33,7 @@ import datetime
 import requests
 import paramiko
 import linecache
-# import itertools
+import subprocess
 
 from pathlib import Path
 from termcolor import colored
@@ -44,8 +42,7 @@ from impacket.dcerpc.v5 import transport
 from impacket.dcerpc.v5.dcomrt import IObjectExporter
 from impacket.dcerpc.v5.rpcrt import RPC_C_AUTHN_LEVEL_NONE
 from ldap3.core.exceptions import LDAPBindError
-from ldap3 import ALL, Server, Connection, NTLM, MODIFY_REPLACE
-# from ldap3 import ALL, Server, Connection, extend, SUBTREE, NTLM, MODIFY_REPLACE
+from ldap3 import ALL, Server, Connection, extend, SUBTREE, NTLM, MODIFY_REPLACE
 
 # -------------------------------------------------------------------------------------
 # AUTHOR  : Terence Broadbent                                                    
@@ -99,7 +96,7 @@ os.system("ifconfig -a | grep -E -o '.{0,5}: flag.{0,5}' | grep -E -o '.{0,5}:' 
 with open("up.tmp","r") as localInterface:
    up = localInterface.readlines()
 if netWork not in str(up):
-   print(colored("\n[!] WARNING!!! - You need to specify your local network interface on line 64 within this file...", colour0))
+   print(colored("\n[!] WARNING!!! - You need to specify your local network interface on line 55 within this file...", colour0))
    exit(1)
 else:
    os.system("ip a s " + netWork + " | awk '/inet/ {print $2}' > localIP.tmp")
@@ -141,6 +138,7 @@ colour5 = "white"
 colour6 = "green"
 colour7 = "yellow"
 colour8 = "magenta"
+
 Yellow  = '\\e[1;93m'							# OP SYSTEM COLOUR
 Green   = '\\e[0;32m'
 Reset   = '\\e[0m'
@@ -151,11 +149,11 @@ workDir = "BLACKBRIAR"
 explDir = "OUTCOME"
 powrDir = "LARX"
 
-fileExt = "py,sh,js,xlsx,docx,doc,txt,xml,bak,zip,php,html,pdf,dat,ps1,log"	# FILE EXTENSIONS
-keyPath = "sudo -E python3 /usr/local/bin/" #/usr/share/doc/python3-impacket/examples/"  IMPACKET
+fileExt = "py,sh,js,xlsx,docx,doc,txt,xml,bak,zip,php,html,pdf,dat,ps1,log,md,db"
+currentWordlist = "/usr/share/seclists/Discovery/Web-Content/common.txt"
+keyPath = "sudo -E python3 /usr/local/bin/"
 communityString = "public                                   "
 FuzzRider = "--hl 7                                   "
-currentWordlist = "/usr/share/seclists/Discovery/Web-Content/common.txt"
 
 HST = "UNKNOWN                                 "
 CSP = "UNKNOWN                                 "
@@ -170,6 +168,7 @@ UN5 = "EMPTY                                   "
 UN6 = "EMPTY                                   "
 UN7 = "EMPTY                                   "
 WAF = "UNKNOWN                                 "   
+
 SKEW = 0                                	# TIME-SKEW SWITCH
 DOMC = 0                                	# DOMAIN SWITCH
 DOMC2 = 0					# SUB DOMAIN SWITCH
@@ -181,16 +180,18 @@ COL2 = 44                               	# MAX LEN SHARE NAME
 COL3 = 23                               	# MAX LEN USER NAME
 COL4 = 32                               	# MAX LEN NTLM HASH
 COL5 = 1                                	# MAX LEN TOKEN VALUE
+
 SHAR = [" "*COL2]*maxUser			# SHARE NAMES
 USER = [" "*COL3]*maxUser			# USER NAMES
 HASH = [" "*COL4]*maxUser			# NTLM HASH
 VALD = ["0"*COL5]*maxUser			# USER TOKENS
-portsTCP = ["EMPTY"]*scrnLen		# TCP PORTS [x]
-portsUDP = ["EMPTY"]*scrnLen		# UDP PORTS [x] 
-servsTCP = [" "*COL4]*scrnLen      	# TCP SERVICE BANNER
-servsUDP = [" "*COL4]*scrnLen 		# UDP SERVICE BANNER
 
-coloum_one_Labels = [" "*COL1]*scrnLen	# LABELS
+portsTCP = ["EMPTY"]*scrnLen			# TCP PORTS [x]
+portsUDP = ["EMPTY"]*scrnLen			# UDP PORTS [x] 
+servsTCP = [" "*COL4]*scrnLen      		# TCP SERVICE BANNER
+servsUDP = [" "*COL4]*scrnLen 			# UDP SERVICE BANNER
+
+coloum_one_Labels = [" "*COL1]*scrnLen		# LABELS
 coloum_one_Labels[0]  = "O/S  FORMAT"
 coloum_one_Labels[1]  = "DNS ADDRESS"
 coloum_one_Labels[2]  = "IP  ADDRESS"
@@ -1076,6 +1077,7 @@ def saveParams():
    localCOM("echo '" + UN3 + "' | base64 --wrap=0 >> base64.tmp"); localCOM("echo '\n' >> base64.tmp")
    localCOM("echo '" + UN4 + "' | base64 --wrap=0 >> base64.tmp"); localCOM("echo '\n' >> base64.tmp")
    localCOM("sed -i '/^$/d' ./" + "base64.tmp")
+
    OSF2 = linecache.getline("base64.tmp", 1).rstrip("\n")  
    COM2 = linecache.getline("base64.tmp", 2).rstrip("\n")
    DNS2 = linecache.getline("base64.tmp", 3).rstrip("\n")
@@ -1101,6 +1103,7 @@ def saveParams():
    UN22 = linecache.getline("base64.tmp", 23).rstrip("\n")
    UN32 = linecache.getline("base64.tmp", 24).rstrip("\n")
    UN42 = linecache.getline("base64.tmp", 25).rstrip("\n")   
+
    cursor.execute("UPDATE REMOTETARGET SET OSF = \"" + OSF2 + "\" WHERE IDS = 1"); connection.commit()
    cursor.execute("UPDATE REMOTETARGET SET COM = \"" + COM2 + "\" WHERE IDS = 1"); connection.commit()
    cursor.execute("UPDATE REMOTETARGET SET DNS = \"" + DNS2 + "\" WHERE IDS = 1"); connection.commit()
@@ -1222,6 +1225,7 @@ localCOM("echo " + col[22]  + " | base64 -d >>  ascii.tmp")
 localCOM("echo " + col[23]  + " | base64 -d >>  ascii.tmp")
 localCOM("echo " + col[24]  + " | base64 -d >>  ascii.tmp")
 localCOM("echo " + col[25]  + " | base64 -d >>  ascii.tmp")
+
 OSF = linecache.getline("ascii.tmp", 1).rstrip("\n")
 COM = linecache.getline("ascii.tmp", 2).rstrip("\n")
 DNS = linecache.getline("ascii.tmp", 3).rstrip("\n")
@@ -1247,11 +1251,13 @@ TSH = linecache.getline("ascii.tmp", 21).rstrip("\n")
 # UN2 = linecache.getline("ascii.tmp", 23).rstrip("\n")
 # UN3 = linecache.getline("ascii.tmp", 24).rstrip("\n")
 #  UN4 = linecache.getline("ascii.tmp", 25).rstrip("\n")
+
 if USR.rstrip(" ") == "":
    USR = "\'\'"   
 if PAS.rstrip(" ") == '':
    PAS = "\'\'"
 POR = PTS
+
 OSF = spacePadding(OSF, COL1)
 COM = spacePadding(COM, COL0)
 DNS = spacePadding(DNS, COL1)
@@ -3508,15 +3514,11 @@ while True:
       portChoice = input("[?] Please select a port number: ")
       if portChoice.isnumeric():
          print(colored("[*] Specified local service started...", colour3))
-         localCOM("xdotool key Ctrl+Shift+T")
-         localCOM("xdotool key Alt+Shift+S; xdotool type 'REVERSE SHELL'; xdotool key Return")
-         dispBanner("REVERSE SHELL",0) 
-         localCOM("xdotool type 'clear; cat banner.tmp'; xdotool key Return")
-         localCOM("xdotool type 'sudo -E python3 ./" + explDir + "/shell.py '" + portChoice + "; xdotool key Return")
-         localCOM("xdotool key Ctrl+Tab")
+         env = os.environ.copy()
+         subprocess.Popen(["xfce4-terminal","--disable-server","--hold","-e",f"sudo python3 -E ./80/remoteShell.py {portChoice}"],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,close_fds=True)
       else:
-         pass
-      prompt()          
+         print(colored("[!] Invalid port number.", "red"))
+      prompt()
       
 # ------------------------------------------------------------------------------------- 
 # AUTHOR  : Terence Broadbent                                                    
